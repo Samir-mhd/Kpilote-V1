@@ -104,7 +104,7 @@ export default function MesStatsV2({ conseillerId }: { conseillerId: string }) {
         d.ventes.forEach((v) => { if (estActe(v.code)) add(v.jour, v.code, v.quantite); });
         Object.entries(d.combos).forEach(([jour, c]) => {
             COMBOS.forEach((code) => { if (c[code]) add(jour, code, c[code]); });
-            if (c.canal_plus) add(jour, "canal_plus", c.canal_plus, false);
+            if (c.canal_plus) add(jour, "canal_plus", c.canal_plus);
         });
         return { total, produit };
     }, [d]);

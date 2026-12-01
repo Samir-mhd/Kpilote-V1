@@ -7,7 +7,7 @@ export type AvanceeProduit = { code: string; label: string; emoji: string; reali
 /** Avancée équipe en anneaux — même code couleur que l'Accueil conseiller (bleu / vert / or). */
 export default function AvanceeSection({ titre, badge, produits }: { titre: string; badge: string; produits: AvanceeProduit[] }) {
     // Canal+ ne compte pas dans le total (comme sur l'Accueil conseiller).
-    const comptes       = produits.filter((p) => p.code !== "canal_plus");
+    const comptes       = produits;
     const totalRealise  = comptes.reduce((t, p) => t + p.realise, 0);
     const totalObjectif = comptes.reduce((t, p) => t + p.objectif, 0);
     const tauxGlobal    = totalObjectif > 0 ? Math.round((totalRealise / totalObjectif) * 100) : 0;

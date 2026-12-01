@@ -216,8 +216,8 @@ export async function getMissionsReelles(conseillerId: string, avecCombos = fals
             // appartient à une autre semaine figée (recalcul indépendant), pas de lissage possible.
             dernierJourSemaine: joursRestantsSemaine === 1,
             sansCarte: (CODES_VENTES_COMBO as readonly string[]).includes(code),
-            // Canal+ : objectif affiché, mais pas un acte commercial du total.
-            horsTotal: code === "canal_plus",
+            // Canal+ compte dans les actes du jour depuis le 01/12/2026 (plus aucun produit hors total ici).
+            horsTotal: false,
         };
     });
 }

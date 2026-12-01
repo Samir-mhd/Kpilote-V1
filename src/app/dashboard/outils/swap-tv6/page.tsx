@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { listerSwapsTv6, marquerSwapVerifie, type SwapTv6 } from "@/services/swapTv6Service";
+import IconeTelecommande from "@/components/ui/IconeTelecommande";
 
 type Periode = "mois" | "precedent" | "tout";
 const PERIODES: { id: Periode; label: string }[] = [
@@ -78,7 +79,7 @@ function Contenu() {
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <Link href={manager ? "/manager/outils" : `/dashboard/outils${qs}`} className="text-[11px] font-black uppercase tracking-[0.25em] text-violet-500 hover:underline">Outils</Link>
-                    <h1 className="text-3xl font-black text-slate-900">📺 Suivi Swap TV6</h1>
+                    <h1 className="flex items-center gap-2 text-3xl font-black text-slate-900"><IconeTelecommande taille={34} /> Suivi Swap TV6</h1>
                     <p className="mt-1 text-sm text-slate-500">Les Swap TV6 déclarés depuis l&apos;Accueil, avec leur ID. Coche « Vérifié » une fois contrôlé.</p>
                 </div>
                 <div className="flex gap-1 rounded-2xl bg-white p-1.5 shadow-[0_4px_16px_rgba(15,23,42,.06)]">

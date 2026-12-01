@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import IconeTelecommande from "@/components/ui/IconeTelecommande";
 
 export type ChoixVente = { produit: string; nom: string; emoji: string; multiple: boolean };
 export type GroupeChoix = { titre: string; grand?: boolean; choix: ChoixVente[] };
@@ -117,7 +118,7 @@ export default function DeclarerVente({
                                             onClick={() => { setOuvert(false); onVider(); onSwapTv6(); }}
                                             className="flex items-center justify-center gap-3 rounded-[22px] bg-white px-4 py-4 text-lg font-black text-slate-800 ring-2 ring-slate-200 hover:ring-slate-300"
                                         >
-                                            <span className="text-3xl">📺</span>Swap TV6
+                                            <IconeTelecommande taille={34} />Swap TV6
                                         </button>
                                     )}
                                 </div>
