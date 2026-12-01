@@ -3,9 +3,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { X } from "lucide-react";
 import HeroCompact from "@/components/dashboard/HeroCompact";
-import SwapTv6Tuile from "@/components/dashboard/SwapTv6Tuile";
+import SwapTv6Tuile, { SwapTv6Modal } from "@/components/dashboard/SwapTv6Tuile";
+import DeclarerVente from "@/components/dashboard/DeclarerVente";
+import { compterSwapsDuJour } from "@/services/swapTv6Service";
 import MorningCheckV2 from "@/components/dashboard/MorningCheckV2";
 import { DefiJourBandeau } from "@/components/dashboard/DefiJour";
 import { getJoursTravailPlage } from "@/services/planningService";
@@ -242,6 +243,12 @@ export default function Dashboard() {
     // Carte « Déclarer une vente » : actes cochés (noms de missions). 1 acte = vente simple
     // (même parcours que l'ancien bouton « +1 »), plusieurs = vente combo pré-remplie.
     const [actesChoisis, setActesChoisis] = useState<string[]>([]);
+    const [swapOuvert, setSwapOuvert] = useState(false);
+    const [swapsJour, setSwapsJour] = useState(0);
+    useEffect(() => {
+        if (!conseillerId) return;
+        compterSwapsDuJour(conseillerId).then(setSwapsJour);
+    }, [conseillerId]);
     const [quantitesActes, setQuantitesActes] = useState<Record<string, number>>({});
     const [comboQuantites, setComboQuantites] = useState<Record<string, number>>({});
     const [comboProduits, setComboProduits] = useState<string[] | undefined>(undefined);
@@ -916,21 +923,16 @@ export default function Dashboard() {
     }
 
     // Cartes objectifs — partagées par les deux mises en page (seul l'affichage change en compact).
-    function cartesMissions(compact: boolean, anneau = false) {
-        return ordonnerAccueil(missions.filter((m) => anneau || !m.sansCarte)).map((mission) => (
+    function tuilesObjectifs(liste: MissionDashboard[], taille: "grand" | "moyen" | "petit", accroches: Record<string, string> = {}) {
+        const anneau = true, compact = true;
+        return liste.map((mission) => (
             <MissionCard
                 key={mission.produit}
                 compact={compact}
                 anneau={anneau}
                 emoji={emojiProduit(mission.produit)}
                 onDeclencheur={anneau ? enregistreurPour(mission.produit) : undefined}
-                tuile={anneau ? {
-                    choisi: actesChoisis.includes(mission.produit),
-                    onBasculer: mission.sansCarte ? undefined : () => basculerActe(mission.produit),
-                    libelle: mission.sansCarte
-                        ? (produitCode(mission.produit) === "canal_plus" ? "Proposé après une box" : "Dans une vente combo")
-                        : libellePlusUn(mission.produit),
-                } : undefined}
+                tuile={{ taille, accroche: accroches[produitCode(mission.produit)] }}
                 titre={mission.produit}
                 realise={mission.realise}
                 objectif={mission.objectif}
@@ -1278,97 +1280,100 @@ export default function Dashboard() {
                 </div>
             )}
 
-            {(
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_330px] xl:grid-cols-[1fr_360px]">
-                    <div className="min-w-0 space-y-5">
-                        {conseillerId && <DefiJourBandeau conseillerId={conseillerId} nom={nom} />}
-
-                        {/* ── Objectifs du jour : tuiles (anneau + « +1 ») ; plusieurs produits = vente combo ── */}
-                        <section>
-                            <div className="flex flex-wrap items-end justify-between gap-2">
-                                <h2 className="text-xl font-black text-slate-900">🎯 Tes objectifs du jour</h2>
-                                {(() => {
-                                    const cartes = missions.filter((m) => m.objectif > 0);
-                                    const atteints = cartes.filter((m) => m.realise >= m.objectif).length;
-                                    return cartes.length > 0 ? (
-                                        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700">{atteints} / {cartes.length} atteints</span>
-                                    ) : null;
-                                })()}
-                            </div>
-                            <p className="mt-1 text-xs font-semibold text-slate-400">
-                                Touche « +1 » sur un ou plusieurs produits, puis valide en bas · 2 produits ou plus = vente combo 🎁
-                            </p>
-                            {missions.some((m) => m.dernierJourSemaine) && (
-                                <p className="mt-1 text-xs font-semibold text-amber-700">📅 Dernier jour de ta semaine : le reste se joue aujourd&apos;hui</p>
-                            )}
-                            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
-                                {(() => {
-                                    // Swap TV6 (pas d'objectif, ID saisi au clic) : à la place de Spiderhome, après Récap Co.
-                                    const tuiles = cartesMissions(true, true);
-                                    if (!conseillerId) return tuiles;
-                                    const ordre = ordonnerAccueil(missions);
-                                    const iRecap = ordre.findIndex((m) => produitCode(m.produit) === "recap_commercial");
-                                    const pos = iRecap >= 0 ? iRecap + 1 : tuiles.length;
-                                    return [...tuiles.slice(0, pos), <SwapTv6Tuile key="swap_tv6" conseillerId={conseillerId} />, ...tuiles.slice(pos)];
-                                })()}
-                            </div>
-                        </section>
-                    </div>
-
-                    <aside className="max-lg:order-first lg:sticky lg:top-6 lg:self-start">
-                        <TeamFeed conseillerId={conseillerId} condense />
-                    </aside>
-                </div>
-            )}
-
-            {/* ── Vente en cours : barre fixe en bas dès qu'un produit est ajouté ── */}
             {(() => {
-                const choisis = ordonnerAccueil(missions.filter((m) => !m.sansCarte && actesChoisis.includes(m.produit)));
-                if (choisis.length === 0) return null;
+                // ── Accueil v3 : un bouton « Déclarer une vente » + objectifs par niveau ──
+                const CORE = ["box", "forfaits", "telephones"];
+                const UPSELL = ["mcafee", "assurance"];
+                const AUTRES = ["canal_plus", "mcafee_mobile", "assurance_essentielle", "avis_google", "recap_commercial"];
+                const ACCROCHES: Record<string, string> = { mcafee: "sur chaque box", assurance: "sur chaque téléphone neuf" };
+                const parCode = (codes: string[]) => codes.flatMap((c) => missions.filter((m) => produitCode(m.produit) === c));
+                const connus = [...CORE, ...UPSELL, ...AUTRES];
+                const autres = [...parCode(AUTRES), ...missions.filter((m) => !connus.includes(produitCode(m.produit)))];
+
+                // Fenêtre de choix : produits déclarables (pas McAfee Mobile / Assurance essentielle / Canal+, déclarés via la combo / la box).
+                const declarables = missions.filter((m) => !m.sansCarte);
+                const choix = (codes: string[] | null) => declarables
+                    .filter((m) => (codes ? codes.includes(produitCode(m.produit)) : !CORE.includes(produitCode(m.produit)) && !UPSELL.includes(produitCode(m.produit))))
+                    .sort((a, b) => (codes ? codes.indexOf(produitCode(a.produit)) - codes.indexOf(produitCode(b.produit)) : 0))
+                    .map((m) => ({ produit: m.produit, nom: nomActe(m.produit), emoji: emojiProduit(m.produit), multiple: PRODUITS_MULTIPLES.includes(produitCode(m.produit)) }));
+                const choisis = missions.filter((m) => !m.sansCarte && actesChoisis.includes(m.produit));
                 const combo = estCombo(choisis);
                 const nbArticles = choisis.reduce((t, m) => t + quantiteActe(m.produit), 0);
-                const libelle = combo
+                const libelleValider = combo
                     ? `Valider la vente combo (${nbArticles})`
                     : choisis.length === 1 ? `Valider : ${libellePlusUn(choisis[0].produit)}` : `Valider (${choisis.length})`;
+                const cartes = missions.filter((m) => m.objectif > 0);
+                const atteints = cartes.filter((m) => m.realise >= m.objectif).length;
+                const titre = (t: string, droite?: React.ReactNode) => (
+                    <div className="mb-2.5 flex items-center justify-between gap-2">
+                        <p className="text-[11px] font-black uppercase tracking-[0.22em] text-slate-400">{t}</p>
+                        {droite}
+                    </div>
+                );
+
                 return (
-                    <>
-                        <div className="h-24" aria-hidden="true" />
-                        <div className="fixed inset-x-0 bottom-4 z-40 mx-auto w-[min(860px,calc(100%-6rem))] pl-4 max-sm:w-[calc(100%-2rem)] max-sm:pl-0" style={{ animation: "barreVente .35s cubic-bezier(.34,1.56,.64,1)" }}>
-                            <div className={`flex flex-wrap items-center gap-3 rounded-2xl p-3 pl-4 text-white shadow-[0_16px_40px_rgba(249,115,22,.4)] ${combo ? "bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500" : "bg-slate-900 shadow-[0_16px_40px_rgba(15,23,42,.35)]"}`}>
-                                <span className="text-2xl" aria-hidden="true">{combo ? "🎁" : "✍️"}</span>
-                                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                                    <span className="w-full text-[11px] font-black uppercase tracking-wider text-white/80">{combo ? "Vente combo" : "Vente en cours"}</span>
-                                    {choisis.map((m) => {
-                                        const multiple = PRODUITS_MULTIPLES.includes(produitCode(m.produit));
-                                        const n = quantiteActe(m.produit);
-                                        return (
-                                            <span key={m.produit} className="inline-flex items-center gap-1 rounded-full bg-white/20 py-0.5 pl-3 pr-1 text-sm font-black">
-                                                {emojiProduit(m.produit)} {nomActe(m.produit)}
-                                                {multiple && (
-                                                    <span className="ml-1 inline-flex items-center gap-0.5 rounded-full bg-white/20 px-0.5">
-                                                        <button type="button" aria-label={`Un ${nomActe(m.produit)} de moins`} onClick={() => reglerQuantite(m.produit, n - 1)} disabled={n <= 1} className="flex h-8 w-8 items-center justify-center rounded-full text-lg leading-none hover:bg-white/20 disabled:opacity-30">−</button>
-                                                        <span className="w-4 text-center tabular-nums">{n}</span>
-                                                        <button type="button" aria-label={`Un ${nomActe(m.produit)} de plus`} onClick={() => reglerQuantite(m.produit, n + 1)} className="flex h-8 w-8 items-center justify-center rounded-full text-lg leading-none hover:bg-white/20">+</button>
-                                                    </span>
-                                                )}
-                                                <button type="button" aria-label={`Retirer ${nomActe(m.produit)}`} onClick={() => basculerActe(m.produit)} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/20">
-                                                    <X size={15} />
-                                                </button>
-                                            </span>
-                                        );
-                                    })}
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px] xl:grid-cols-[1fr_340px]">
+                        <div className="min-w-0 space-y-5">
+                            <DeclarerVente
+                                groupes={[
+                                    { titre: "Core business", grand: true, choix: choix(CORE) },
+                                    { titre: "Upsell", choix: choix(UPSELL) },
+                                    { titre: "Suivis", choix: choix(null) },
+                                ]}
+                                choisis={actesChoisis}
+                                quantite={quantiteActe}
+                                onBasculer={basculerActe}
+                                onQuantite={reglerQuantite}
+                                onVider={() => { setActesChoisis([]); setQuantitesActes({}); }}
+                                onValider={validerDeclaration}
+                                libelleValider={libelleValider}
+                                combo={combo}
+                                onSwapTv6={conseillerId ? () => setSwapOuvert(true) : undefined}
+                            />
+
+                            {missions.some((m) => m.dernierJourSemaine) && (
+                                <p className="text-xs font-semibold text-amber-700">📅 Dernier jour de ta semaine : le reste se joue aujourd&apos;hui</p>
+                            )}
+
+                            {parCode(CORE).length > 0 && (
+                                <section>
+                                    {titre("Core business", cartes.length > 0 && (
+                                        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700">{atteints} / {cartes.length} objectifs atteints</span>
+                                    ))}
+                                    <div className="grid grid-cols-3 gap-3 sm:gap-4">{tuilesObjectifs(parCode(CORE), "grand")}</div>
+                                </section>
+                            )}
+
+                            {parCode(UPSELL).length > 0 && (
+                                <section>
+                                    {titre("Upsell")}
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">{tuilesObjectifs(parCode(UPSELL), "moyen", ACCROCHES)}</div>
+                                </section>
+                            )}
+
+                            {conseillerId && <DefiJourBandeau conseillerId={conseillerId} nom={nom} />}
+
+                            <section>
+                                {titre("Autres objectifs")}
+                                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                                    {tuilesObjectifs(autres, "petit")}
+                                    {conseillerId && <SwapTv6Tuile nb={swapsJour} />}
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={validerDeclaration}
-                                    className={`shrink-0 rounded-xl bg-white px-5 py-3 text-sm font-black shadow-md transition-all hover:-translate-y-0.5 active:scale-[0.98] ${combo ? "text-orange-600" : "text-slate-900"}`}
-                                >
-                                    {libelle} →
-                                </button>
-                            </div>
-                            <style>{`@keyframes barreVente { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }`}</style>
+                            </section>
                         </div>
-                    </>
+
+                        <aside className="max-lg:order-first lg:sticky lg:top-6 lg:self-start">
+                            <TeamFeed conseillerId={conseillerId} condense />
+                        </aside>
+
+                        {swapOuvert && conseillerId && (
+                            <SwapTv6Modal
+                                conseillerId={conseillerId}
+                                onFermer={() => setSwapOuvert(false)}
+                                onEnregistre={() => setSwapsJour((n) => n + 1)}
+                            />
+                        )}
+                    </div>
                 );
             })()}
 

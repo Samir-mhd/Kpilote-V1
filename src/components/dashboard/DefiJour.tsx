@@ -208,26 +208,23 @@ export function DefiJourBandeau({ conseillerId, nom }: { conseillerId: string; n
 
     return (
         <>
-            <section className={`relative overflow-hidden rounded-[22px] p-4 ${
-                reussi ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white"
-                : refuse ? "bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 text-white shadow-[0_10px_30px_rgba(192,38,211,.3)]"
-                : "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-[0_10px_30px_rgba(124,58,237,.3)]"
-            }`}>
+            <section className={`relative overflow-hidden rounded-[22px] bg-white px-5 py-3.5 ring-1 ${reussi ? "ring-emerald-200" : "ring-violet-200"}`}
+                style={{ boxShadow: reussi ? "0 8px 22px rgba(16,185,129,.1)" : "0 8px 22px rgba(124,58,237,.08)" }}>
                 <div className="flex flex-wrap items-center gap-4">
-                    <span className="text-2xl" aria-hidden="true">{reussi ? "🏆" : refuse ? "⭐" : "🎯"}</span>
+                    <span className={`flex h-11 w-11 items-center justify-center rounded-xl text-2xl ${reussi ? "bg-emerald-50" : "bg-violet-50"}`} aria-hidden="true">{reussi ? "🏆" : refuse ? "⭐" : "🎯"}</span>
                     <div className="min-w-0 flex-1">
-                        <p className={`text-[11px] font-black uppercase tracking-[0.2em] text-white/75`}>
+                        <p className={`text-[11px] font-black uppercase tracking-[0.2em] ${reussi ? "text-emerald-600" : "text-violet-500"}`}>
                             {reussi ? "Défi du jour remporté !" : refuse ? "Priorité du jour" : "Défi du jour"}
                         </p>
-                        <p className="text-lg font-black">{defi.libelle}</p>
+                        <p className="text-lg font-black text-slate-900">{defi.libelle}</p>
                     </div>
-                    <div className="w-full sm:w-64">
+                    <div className="w-full sm:w-56">
                         <div className="flex justify-between text-xs font-black">
-                            <span className="text-white/80">Progression</span>
-                            <span className="tabular-nums">{Math.min(realise, defi.cible)} / {defi.cible}</span>
+                            <span className="text-slate-500">Progression</span>
+                            <span className="tabular-nums text-slate-900">{Math.min(realise, defi.cible)} / {defi.cible}</span>
                         </div>
-                        <div className={`mt-1 h-2.5 overflow-hidden rounded-full bg-white/25`}>
-                            <div className={`h-full rounded-full transition-[width] duration-700 bg-white`} style={{ width: `${pct}%` }} />
+                        <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                            <div className={`h-full rounded-full transition-[width] duration-700 ${reussi ? "bg-emerald-500" : "bg-violet-500"}`} style={{ width: `${pct}%` }} />
                         </div>
                     </div>
                 </div>

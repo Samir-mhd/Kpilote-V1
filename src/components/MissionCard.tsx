@@ -46,10 +46,9 @@ type Props = {
     emoji?: string;
     /** Reçoit la fonction qui lance la vente de cette carte (comme un clic sur « +1 »). */
     onDeclencheur?: (lancer: (() => void) | null) => void;
-    /** Anneau dans une tuile sombre (Accueil) avec un bouton « +1 » coloré qui ajoute / retire
-     *  le produit de la vente en cours (validée par la barre du bas). Sans onBasculer : pas de bouton
-     *  (produit déclaré seulement via une vente combo). */
-    tuile?: { choisi: boolean; onBasculer?: () => void; libelle: string };
+    /** Anneau dans une tuile sombre (Accueil). La vente se déclare depuis le bouton « Déclarer une
+     *  vente » (déclencheur ci-dessus). grand = core business, moyen = upsell, petit = autres objectifs. */
+    tuile?: { taille: "grand" | "moyen" | "petit"; accroche?: string };
 };
 
 // Mapping couleur Tailwind → hex (pour le SVG arc) + gradient (pour la barre/bouton)
@@ -455,16 +454,26 @@ export default function MissionCard({
         const sousTexte = objectif === 0 && realise === 0
             ? "Pas d’objectif"
             : depasse ? `+${realise - objectif} au-dessus` : atteint ? "✓ Atteint" : `Encore ${objectif - realise}`;
+        const taille = tuile?.taille;
+        const tRing = taille === "grand" ? 150 : taille === "moyen" ? 96 : taille === "petit" ? 52 : 84;
+        const classeTuile = taille === "grand"
+            ? "tuile-objectif relative flex flex-col items-center overflow-hidden rounded-[26px] bg-slate-900 px-3 pb-5 pt-6 text-center"
+            : taille === "moyen"
+            ? "tuile-objectif relative flex overflow-hidden rounded-[24px] bg-slate-900 p-4 text-left"
+            : "tuile-objectif relative flex overflow-hidden rounded-2xl bg-slate-900 px-3 py-2.5 text-left";
         return (
             <div
-                className={tuile
-                    ? `tuile-objectif relative flex flex-col overflow-hidden rounded-[22px] bg-slate-900 p-3.5 text-left transition-shadow`
-                    : "relative flex flex-col items-center text-center"}
-                style={tuile ? { boxShadow: `${tuile.choisi ? `0 0 0 3px ${pal.hex}, 0 0 24px ${pal.glow}, ` : ""}0 12px 28px rgba(15,23,42,.18)` } : undefined}
+                className={tuile ? classeTuile : "relative flex flex-col items-center text-center"}
+                style={tuile ? { boxShadow: "0 12px 28px rgba(15,23,42,.18)" } : undefined}
             >
-                {tuile && <div className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl" style={{ background: `${pal.hex}55` }} />}
-                <div className={tuile ? "relative flex items-center gap-3" : "contents"}>
-                <div className={`relative ${tuile ? "h-[72px] w-[72px] shrink-0" : "h-[84px] w-[84px]"} ${depasse ? "anneau-or" : ""}`} data-etat={etatAnneau}>
+                {tuile && (
+                    <div
+                        className={`pointer-events-none absolute rounded-full blur-2xl ${taille === "grand" ? "-right-10 -top-12 h-36 w-36" : taille === "moyen" ? "-right-8 -top-10 h-28 w-28" : "-right-6 -top-8 h-20 w-20"}`}
+                        style={{ background: `${pal.hex}${taille === "petit" ? "44" : "55"}` }}
+                    />
+                )}
+                <div className={tuile ? (taille === "grand" ? "relative flex flex-col items-center" : `relative flex w-full min-w-0 items-center ${taille === "moyen" ? "gap-4" : "gap-3"}`) : "contents"}>
+                <div className={`relative shrink-0 ${depasse ? "anneau-or" : ""}`} style={{ width: tRing, height: tRing }} data-etat={etatAnneau}>
                     <svg viewBox="0 0 84 84" className="h-full w-full -rotate-90">
                         <defs>
                             <linearGradient id={idOr} x1="0" y1="0" x2="1" y2="1">
@@ -487,15 +496,15 @@ export default function MissionCard({
                         />
                     </svg>
                     <span className="absolute inset-0 flex flex-col items-center justify-center">
-                        {emoji && <span className="text-xl leading-none">{emoji}</span>}
-                        <span className={`mt-0.5 text-sm font-black tabular-nums ${tuile ? "text-white" : "text-slate-900"}`}>
-                            {realise}<span className={`text-[11px] ${tuile ? "text-white/50" : "text-slate-400"}`}>/{objectif}</span>
+                        {emoji && <span className="leading-none" style={{ fontSize: tuile ? Math.round(tRing * 0.2) : 20 }}>{emoji}</span>}
+                        <span className={`mt-0.5 font-black tabular-nums ${tuile ? "text-white" : "text-slate-900"}`} style={{ fontSize: tuile ? Math.round(tRing * (taille === "petit" ? 0.22 : 0.2)) : 14, lineHeight: 1.1 }}>
+                            {realise}<span className={tuile ? "text-white/45" : "text-slate-400"} style={{ fontSize: tuile ? Math.round(tRing * (taille === "petit" ? 0.15 : 0.12)) : 11 }}>/{objectif}</span>
                         </span>
                     </span>
                     {depasse ? (
-                        <span className={`absolute -right-0.5 top-0 flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-xs text-white ring-2 ${tuile ? "ring-slate-900" : "ring-white"}`}>★</span>
+                        <span className={`absolute -right-0.5 top-0 flex items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-white ${tuile ? "ring-slate-900" : "ring-white"} ${taille === "grand" ? "h-9 w-9 text-base ring-4" : taille === "petit" ? "h-4 w-4 text-[9px] ring-2" : "h-6 w-6 text-xs ring-2"}`}>★</span>
                     ) : atteint && (
-                        <span className={`absolute -right-0.5 top-0 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-xs font-black text-white ring-2 ${tuile ? "ring-slate-900" : "ring-white"}`}>✓</span>
+                        <span className={`absolute -right-0.5 top-0 flex items-center justify-center rounded-full bg-emerald-500 font-black text-white ${tuile ? "ring-slate-900" : "ring-white"} ${taille === "grand" ? "h-9 w-9 text-base ring-4" : taille === "petit" ? "h-4 w-4 text-[9px] ring-2" : "h-6 w-6 text-xs ring-2"}`}>✓</span>
                     )}
                     {depasse && (
                         <>
@@ -524,28 +533,16 @@ export default function MissionCard({
                     ))}
                 </div>
                 {tuile ? (
-                    <div className="min-w-0">
-                        <p className="text-sm font-black leading-tight text-white">{displayTitre}</p>
-                        <p className={`mt-0.5 text-[11px] font-bold ${depasse ? "text-amber-300" : atteint ? "text-emerald-300" : "text-white/50"}`}>{sousTexte}</p>
+                    <div className={taille === "grand" ? "mt-3" : "min-w-0"}>
+                        <p className={`font-black leading-tight text-white ${taille === "grand" ? "text-2xl" : taille === "moyen" ? "text-xl" : "truncate text-sm"}`}>{displayTitre}</p>
+                        {tuile.accroche && <p className="text-sm font-semibold text-white/45">{tuile.accroche}</p>}
+                        <p className={`font-black ${taille === "grand" ? "text-base" : taille === "moyen" ? "mt-0.5 text-sm" : "text-[11px]"} ${depasse ? "text-amber-300" : atteint ? "text-emerald-300" : "text-white/50"}`}>{depasse && taille !== "petit" ? "🔥 " : ""}{sousTexte}</p>
                     </div>
                 ) : (<>
                     <p className="mt-1.5 text-xs font-black text-slate-800">{displayTitre}</p>
                     <p className={`text-[11px] font-bold ${depasse ? "text-amber-600" : atteint ? "text-emerald-600" : "text-slate-400"}`}>{sousTexte}</p>
                 </>)}
                 </div>
-                {tuile && (tuile.onBasculer ? (
-                    <button
-                        type="button"
-                        aria-pressed={tuile.choisi}
-                        onClick={tuile.onBasculer}
-                        className={`relative mt-3 w-full rounded-xl bg-gradient-to-r ${pal.gradient} py-3 text-sm font-black text-white transition-all active:scale-[0.96]`}
-                        style={{ boxShadow: `0 4px 16px ${pal.glow}` }}
-                    >
-                        {tuile.choisi ? "✓ Ajouté" : tuile.libelle}
-                    </button>
-                ) : (
-                    <p className="relative mt-3 rounded-xl bg-white/5 py-3 text-center text-[11px] font-bold text-white/40">{tuile.libelle}</p>
-                ))}
                 {modales}
                 {styleAnim}
                 <style>{`
