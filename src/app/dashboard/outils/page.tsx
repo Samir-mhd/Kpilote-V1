@@ -9,6 +9,7 @@ const OUTILS = [
     { href: "/dashboard/outils/odr", emoji: "🧾", titre: "Coupons ODR", texte: "Les coupons de remboursement de mobile.free.fr, à imprimer en 1 clic." },
     { href: "/dashboard/outils/box", emoji: "🧮", titre: "Calculatrice box (bêta)", texte: "Ce que paie le client aujourd'hui face à l'offre Free : box, forfaits, abonnements, économie." },
     { href: "/dashboard/outils/concurrence", emoji: "🔭", titre: "Concurrence", texte: "Les offres box et mobile du moment chez Orange, Sosh, SFR, RED, Bouygues et B&You." },
+    { href: "/dashboard/outils/swap-tv6", emoji: "📺", titre: "Suivi Swap TV6", texte: "Les Swap TV6 déclarés : date, conseiller, ID, et une case « vérifié »." },
     { href: "/dashboard/quiz", emoji: "🧠", titre: "Quiz", texte: "Teste tes connaissances box, mobile et gestion : 135 questions, mode Expert à débloquer." },
 ];
 

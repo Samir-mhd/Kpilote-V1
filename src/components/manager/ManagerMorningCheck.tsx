@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { getProduits } from "@/services/objectifs";
 import { getObjectifsEquipeMois } from "@/services/objectifsEquipe";
 import { ajusterCheckCerebroManager } from "@/services/resetService";
-import { PRODUITS_ORDRE } from "@/utils/produits";
+import { PRODUITS_AFFICHES } from "@/utils/produits";
 
 const NOM_MANAGER = process.env.NEXT_PUBLIC_MANAGER_NAME ?? "Manager";
 const CHECK_KEY   = "kpilote_manager_check_date";
@@ -75,7 +75,7 @@ export default function ManagerMorningCheck({ onValidated }: { onValidated: () =
                     if (code) totalByCode[code] = (totalByCode[code] ?? 0) + qty;
                 }
 
-                const built = PRODUITS_ORDRE
+                const built = PRODUITS_AFFICHES
                     .filter(p => objectifByCode[p.code] !== undefined)
                     .map(p => ({
                         code:     p.code,

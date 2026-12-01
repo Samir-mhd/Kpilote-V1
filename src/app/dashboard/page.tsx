@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 import HeroCompact from "@/components/dashboard/HeroCompact";
+import SwapTv6Tuile from "@/components/dashboard/SwapTv6Tuile";
 import MorningCheckV2 from "@/components/dashboard/MorningCheckV2";
 import { DefiJourBandeau } from "@/components/dashboard/DefiJour";
 import { getJoursTravailPlage } from "@/services/planningService";
@@ -62,14 +63,13 @@ const EMOJIS_COMBO: Record<string, string> = { "McAfee Mobile": "🔐", "Assuran
 function emojiProduit(produit: string): string { return PRODUITS_ORDRE.find((p) => p.label === produit)?.emoji ?? EMOJIS_COMBO[produit] ?? "•"; }
 function libellePlusUn(produit: string): string {
     const n = produit.toLowerCase();
-    if (n === "spiderhome") return "+1 historisation";
     if (n === "avis google") return "+1 avis Google";
     if (n === "récap co") return "+1 Récap Co";
     return `+1 ${nomActe(produit)}`;
 }
 
 // Ordre par défaut des cartes Accueil (personnalisable par chaque conseiller depuis Profil).
-const ORDRE_ACCUEIL_DEFAUT = ["box", "mcafee", "telephones", "assurance", "forfaits", "avis_google", "recap_commercial", "spiderhome", "mcafee_mobile", "assurance_essentielle", "canal_plus"];
+const ORDRE_ACCUEIL_DEFAUT = ["box", "mcafee", "telephones", "assurance", "forfaits", "avis_google", "recap_commercial", "swap_tv6", "mcafee_mobile", "assurance_essentielle", "canal_plus"];
 
 type MissionDashboard = {
     produit: string;
@@ -1302,7 +1302,15 @@ export default function Dashboard() {
                                 <p className="mt-1 text-xs font-semibold text-amber-700">📅 Dernier jour de ta semaine : le reste se joue aujourd&apos;hui</p>
                             )}
                             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
-                                {cartesMissions(true, true)}
+                                {(() => {
+                                    // Swap TV6 (pas d'objectif, ID saisi au clic) : à la place de Spiderhome, après Récap Co.
+                                    const tuiles = cartesMissions(true, true);
+                                    if (!conseillerId) return tuiles;
+                                    const ordre = ordonnerAccueil(missions);
+                                    const iRecap = ordre.findIndex((m) => produitCode(m.produit) === "recap_commercial");
+                                    const pos = iRecap >= 0 ? iRecap + 1 : tuiles.length;
+                                    return [...tuiles.slice(0, pos), <SwapTv6Tuile key="swap_tv6" conseillerId={conseillerId} />, ...tuiles.slice(pos)];
+                                })()}
                             </div>
                         </section>
                     </div>

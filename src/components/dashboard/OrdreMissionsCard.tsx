@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PRODUITS_ORDRE } from "@/utils/produits";
+import { PRODUITS_AFFICHES as PRODUITS_ORDRE, PRODUITS_RETIRES } from "@/utils/produits";
 import { getOrdreMissions, saveOrdreMissions } from "@/services/ordreMissionsService";
 
 const ORDRE_DEFAUT = PRODUITS_ORDRE.map((p) => p.code) as string[];
@@ -20,7 +20,7 @@ export default function OrdreMissionsCard({ conseillerId }: { conseillerId: stri
     useEffect(() => {
         if (!conseillerId) return;
         getOrdreMissions(conseillerId)
-            .then((custom) => setOrdre(custom ?? ORDRE_DEFAUT))
+            .then((custom) => setOrdre((custom ?? ORDRE_DEFAUT).filter((c) => !PRODUITS_RETIRES.includes(c))))
             .finally(() => setLoading(false));
     }, [conseillerId]);
 

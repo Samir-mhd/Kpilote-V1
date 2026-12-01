@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { PRODUITS_RETIRES } from "@/utils/produits";
 
 /** Retourne tous les produits — utilisé pour mapper produit_id → code (ex: ventes du jour). */
 export async function getProduits() {
@@ -36,7 +37,7 @@ export async function getObjectifsManager(): Promise<ObjectifManagerRow[]> {
   if (error) throw error;
 
   return ((data ?? []) as unknown as (ObjectifManagerRow & { conseillers: { nom: string; profil_actif: boolean | null } | null })[])
-    .filter((row) => row.conseillers?.profil_actif !== false);
+    .filter((row) => row.conseillers?.profil_actif !== false && !PRODUITS_RETIRES.includes(row.produits?.code ?? ""));
 }
 
 export async function updateObjectifMensuel(id: string, objectif: number) {
@@ -73,8 +74,6 @@ export async function initialiserObjectifsMensuels(conseillerId: string): Promis
 
 export async function getObjectifsMensuels(conseillerId: string) {
 
-  console.log("Recherche objectifs pour :", conseillerId);
-
   const { data, error } = await supabase
     .from("objectifs_mensuels")
     .select(`
@@ -86,10 +85,11 @@ export async function getObjectifsMensuels(conseillerId: string) {
     `)
     .eq("conseiller_id", conseillerId);
 
-  console.log("Erreur objectifs :", error);
-  console.log("Objectifs trouvés :", data);
-
   if (error) throw error;
 
-  return data ?? [];
+  // Produits retirés (ex. Spiderhome) : plus d'objectif, plus de carte, même s'il reste des lignes en base.
+  return (data ?? []).filter((o) => {
+    const p = Array.isArray(o.produits) ? o.produits[0] : o.produits;
+    return !PRODUITS_RETIRES.includes(p?.code ?? "");
+  });
 }

@@ -12,6 +12,12 @@ export const PRODUITS_ORDRE = [
 
 export type ProduitCode = typeof PRODUITS_ORDRE[number]["code"];
 
+/** Produits retirés (plus objectivés, plus affichés nulle part). Spiderhome retiré le 01/12/2026 :
+ *  gardé dans PRODUITS_ORDRE uniquement pour que ses anciennes ventes restent exclues des totaux. */
+export const PRODUITS_RETIRES: string[] = ["spiderhome"];
+/** Produits à afficher (listes, réglages, bilans). */
+export const PRODUITS_AFFICHES = PRODUITS_ORDRE.filter((p) => !PRODUITS_RETIRES.includes(p.code));
+
 /** Spiderhome = historisation, pas un acte commercial → absent de tous les classements/rankings.
  *  Avis Google et Récap commercial restent visibles ici (colonne + résultats par conseiller),
  *  mais sont exclus du total qui sert à classer (voir PRODUITS_HORS_TOTAL_CLASSEMENT). */

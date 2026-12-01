@@ -51,8 +51,7 @@ const PRODUITS_MANUELS = [
 ];
 
 // Récap commercial : objectif auto (coeff × jours), pas un acte commercial → encart à part,
-// affiché hors de la grille des actes, toujours présent en PDF. Spiderhome n'apparaît pas dans
-// le récap imprimé. Avis Google est repoussé en dernière colonne du PDF.
+// affiché hors de la grille des actes, toujours présent en PDF. Avis Google est repoussé en dernière colonne du PDF.
 const colonnesProduits = [
     ...PRODUITS_MANUELS.filter((p) => p.code !== "avis_google").map((p) => ({ label: p.label, code: p.code })),
     { label: "Récap Co", code: "recap_commercial", auto: true },
@@ -92,7 +91,6 @@ export default function ObjectifsConseillerPage() {
     const [enregistrement, setEnregistrement]     = useState(false);
     const [confirmation, setConfirmation]         = useState<string | null>(null);
     const [joursPlanifies, setJoursPlanifies]     = useState<Record<string, number>>({});
-    const [coeff, setCoeff]                       = useState(25);
     const [coeffRecap, setCoeffRecap]             = useState(1);
     const [coeffAvis, setCoeffAvis]               = useState(1);
     const [photos, setPhotos]                     = useState<Record<string, string | null>>({});
@@ -104,8 +102,6 @@ export default function ObjectifsConseillerPage() {
     }, []);
 
     useEffect(() => {
-        const stored = localStorage.getItem("spiderhome_coeff");
-        if (stored) setCoeff(Math.max(1, Number(stored) || 25));
         getCoeffRecapCommercial().then((c) => setCoeffRecap(Math.max(1, c || 1)));
         getCoeffAvisGoogle().then((c) => setCoeffAvis(Math.max(0, c ?? 1)));
     }, []);
@@ -129,12 +125,6 @@ export default function ObjectifsConseillerPage() {
     }
 
     useEffect(() => { charger(); }, []);
-
-    function handleCoeff(val: number) {
-        const v = Math.max(1, Math.min(999, isNaN(val) ? 25 : val));
-        setCoeff(v);
-        localStorage.setItem("spiderhome_coeff", String(v));
-    }
 
     function handleCoeffRecap(val: number) {
         const v = Math.max(1, Math.min(999, isNaN(val) ? 1 : val));
@@ -186,7 +176,7 @@ export default function ObjectifsConseillerPage() {
         const valeur = (cellule: { id: string; objectif: number } | undefined) => cellule ? (edits[cellule.id] ?? cellule.objectif) : null;
         const auto = (code: string, conseillerId: string) => {
             const j = joursPlanifies[conseillerId] ?? 0;
-            return code === "avis_google" ? Math.round(coeffAvis * j) : code === "recap_commercial" ? coeffRecap * j : coeff * j;
+            return code === "avis_google" ? Math.round(coeffAvis * j) : code === "recap_commercial" ? coeffRecap * j : 0;
         };
         const totalCol = (code: string) => lignes.reduce((t, l) => t + (AUTO_V2.some((a) => a.code === code) ? auto(code, l.conseillerId) : valeur(l.cellules[code]) ?? 0), 0);
         const nbModifs = Object.keys(edits).length;
@@ -275,7 +265,6 @@ export default function ObjectifsConseillerPage() {
                             {[
                                 { emoji: "⭐", label: "Avis Google", val: coeffAvis, set: handleCoeffAvis, step: 0.5, min: 0 },
                                 { emoji: "📋", label: "Récap Co", val: coeffRecap, set: handleCoeffRecap, step: 1, min: 1 },
-                                { emoji: "🏠", label: "Spiderhome", val: coeff, set: handleCoeff, step: 1, min: 1 },
                             ].map((c) => (
                                 <label key={c.label} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-600 ring-1 ring-slate-100">
                                     <span aria-hidden="true">{c.emoji}</span> {c.label}

@@ -22,7 +22,7 @@ const MOIS_NOMS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juill
 const GROUPES: { id: string; label: string; codes: string[]; ventes: boolean }[] = [
     { id: "core", label: "Core business", codes: ["box", "forfaits", "telephones"], ventes: true },
     { id: "upsell", label: "Upsell", codes: ["mcafee", "assurance", "mcafee_mobile", "assurance_essentielle", "canal_plus"], ventes: true },
-    { id: "quali", label: "Quali", codes: ["avis_google", "recap_commercial", "spiderhome"], ventes: false },
+    { id: "quali", label: "Quali", codes: ["avis_google", "recap_commercial"], ventes: false },
 ];
 // Historisation : pas un objectif de vente, on n'affiche pas de rythme (avance / retard).
 const SANS_RYTHME = ["spiderhome"];
