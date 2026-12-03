@@ -262,3 +262,31 @@ export async function appliquerMatriceVersObjectifsConseiller(resultat: Resultat
 
 export { COLONNE_TAUX };
 export type { ItemPrincipal };
+
+/**
+ * Objectifs mensuels d'un conseiller pour un mois donné (codes produit → objectif), recalculés
+ * depuis la matrice de ce mois (réglages + lignes conseillers enregistrés), exactement comme la
+ * page Matrice. `objectifs_mensuels` ne garde que l'objectif en cours (réécrit chaque mois) : il
+ * ne peut pas servir pour un mois passé. null si la matrice n'existe pas pour ce mois.
+ */
+export async function getObjectifsMoisMatrice(conseillerId: string, mois: string): Promise<Record<string, number> | null> {
+    const [{ data: config, error: errConfig }, lignes, { data: cons }] = await Promise.all([
+        supabase.from("matrice_objectifs_config").select("*").eq("mois", mois).maybeSingle(),
+        getMatriceConseillers(mois),
+        supabase.from("conseillers").select("id, nom"),
+    ]);
+    if (errConfig || !config) return null;
+    if (!lignes.some((l) => l.conseiller_id === conseillerId)) return null;
+    const noms = new Map((cons ?? []).map((c: { id: string; nom: string }) => [c.id, c.nom]));
+    const itemsLies: ItemLieConfig[] = (config as MatriceConfigRow).items_lies ?? [];
+    const { calculerMatrice } = await import("./matriceObjectifs");
+    const resultat = calculerMatrice(
+        versConfigCalcul(config as MatriceConfigRow),
+        lignes.map((l) => versConseillerCalcul(noms.get(l.conseiller_id) ?? l.conseiller_id, l, itemsLies)),
+    );
+    const ligne = resultat.conseillers.find((c) => c.id === conseillerId);
+    if (!ligne) return null;
+    const objectifs: Record<string, number> = {};
+    for (const [item, code] of Object.entries(ITEM_VERS_CODE_PRODUIT)) objectifs[code] = ligne.final[item] ?? 0;
+    return objectifs;
+}

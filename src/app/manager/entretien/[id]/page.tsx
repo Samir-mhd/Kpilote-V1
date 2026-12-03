@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getObjectifsMensuels } from "@/services/objectifs";
+import { getObjectifsMoisMatrice } from "@/services/matriceObjectifsData";
+import { getJoursTravail } from "@/services/planningService";
+import { getCoeffAvisGoogle } from "@/services/avisGoogleConfig";
+import { getCoeffRecapCommercial } from "@/services/recapCommercialConfig";
 import { chargerClassementDefisEtChallenges } from "@/services/defisService";
 import { PRODUITS_ORDRE } from "@/utils/produits";
 import { exporterBilanPDF, getMoisLabel, type BilanExport, type Tendance } from "@/utils/exportBilanPDF";
@@ -104,9 +108,17 @@ export default function BilanConseiller() {
                 const debut = debutMois(moisRef);
                 const fin   = finMois(moisRef);
 
-                const [conseillerRes, objectifsData, ventesRes, classementData] = await Promise.all([
+                const annee = moisRef.getFullYear(), moisNum = moisRef.getMonth() + 1;
+                const moisISO = `${annee}-${String(moisNum).padStart(2, "0")}-01`;
+                const maintenant = new Date();
+                const moisEnCours = annee === maintenant.getFullYear() && moisNum === maintenant.getMonth() + 1;
+                const [conseillerRes, objectifsData, objectifsMatrice, jours, coeffAvis, coeffRecap, ventesRes, classementData] = await Promise.all([
                     supabase.from("conseillers").select("id, nom, avatar").eq("id", id).single(),
                     getObjectifsMensuels(id),
+                    getObjectifsMoisMatrice(id, moisISO).catch(() => null),
+                    getJoursTravail(id, annee, moisNum).catch(() => ({ travailles: 0, restants: 0 })),
+                    getCoeffAvisGoogle().catch(() => 0),
+                    getCoeffRecapCommercial().catch(() => 0),
                     supabase.from("ventes")
                         .select("produit_id, quantite, created_at, source, produits(code)")
                         .eq("conseiller_id", id)
@@ -118,12 +130,23 @@ export default function BilanConseiller() {
                 if (conseillerRes.error || !conseillerRes.data) { setErreur(true); return; }
                 const conseiller = conseillerRes.data;
 
-                // ── Objectifs par code ──
+                // ── Objectifs du mois consulté ──
+                // objectifs_mensuels ne garde que l'objectif EN COURS (réécrit chaque mois par la matrice) :
+                // pour un mois passé, on recalcule depuis la matrice de ce mois-là.
                 const objectifByCode: Record<string, number> = {};
-                (objectifsData ?? []).forEach((o: any) => {
-                    const code = o.produits?.code;
-                    if (code) objectifByCode[code] = o.objectif ?? 0;
-                });
+                if (moisEnCours || !objectifsMatrice) {
+                    (objectifsData ?? []).forEach((o: any) => {
+                        const code = o.produits?.code;
+                        if (code) objectifByCode[code] = o.objectif ?? 0;
+                    });
+                }
+                if (!moisEnCours && objectifsMatrice) {
+                    Object.entries(objectifsMatrice).forEach(([code, v]) => { objectifByCode[code] = v; });
+                }
+                // Avis Google / Récap Co : objectif auto = coefficient × jours planifiés du mois (comme l'Accueil).
+                const joursMois = (jours?.travailles ?? 0) + (jours?.restants ?? 0);
+                if (objectifByCode.avis_google !== undefined || !moisEnCours) objectifByCode.avis_google = Math.round(coeffAvis * joursMois);
+                if (objectifByCode.recap_commercial !== undefined || !moisEnCours) objectifByCode.recap_commercial = coeffRecap * joursMois;
 
                 // ── Ventes par code + par semaine ──
                 const ventesByCode: Record<string, number> = {};

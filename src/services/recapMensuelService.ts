@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { fetchToutesLesLignes } from "@/utils/supabasePaging";
 import { PRODUITS_ORDRE, PRODUITS_HORS_TOTAL_CLASSEMENT, COMBOS_DANS_TOTAL, ProduitCode } from "@/utils/produits";
 import { getRealiseVentesCombo } from "@/services/variableConseiller";
+import { getObjectifsMoisMatrice } from "@/services/matriceObjectifsData";
 
 const MOIS_FR = [
     "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
@@ -67,15 +68,19 @@ export async function getRecapMensuel(conseillerId: string, mois: string): Promi
     const finJour = `${annee}-${String(m).padStart(2, "0")}-${String(fin.getDate()).padStart(2, "0")}`;
     const combos = await getRealiseVentesCombo(conseillerId, `${mois}-01`, finJour).catch(() => ({ mcafee_mobile: 0, assurance_essentielle: 0, canal_plus: 0 }));
 
-    // Note : objectifs_mensuels n'est pas historisé par mois dans KPILOTE — une seule ligne
-    // évolutive par conseiller/produit, mise à jour directement par le manager. Pour un mois
-    // révolu, l'objectif affiché est donc le dernier fixé, pas nécessairement celui en vigueur
-    // à l'époque.
+    // objectifs_mensuels ne garde que l'objectif EN COURS (une ligne par produit, réécrite chaque
+    // mois par la matrice). Pour un mois révolu, on recalcule depuis la matrice de ce mois-là.
     const objectifParCode: Record<string, number> = {};
     (objectifsRows.data ?? []).forEach((o: any) => {
         const code = (Array.isArray(o.produits) ? o.produits[0] : o.produits)?.code;
         if (code) objectifParCode[code] = o.objectif ?? 0;
     });
+    const maintenant = new Date();
+    const moisEnCours = `${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, "0")}`;
+    if (mois !== moisEnCours) {
+        const matrice = await getObjectifsMoisMatrice(conseillerId, `${mois}-01`).catch(() => null);
+        if (matrice) Object.assign(objectifParCode, matrice);
+    }
 
     const parJour: Record<string, number> = {};
     const parProduitCount: Record<string, number> = {};
