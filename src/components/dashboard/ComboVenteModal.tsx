@@ -142,7 +142,8 @@ export default function ComboVenteModal({ bareme, bonusManuels, onClose, onValid
     // Depuis « Déclarer une vente » : chaque produit coché doit avoir son modèle choisi.
     const manquants = (produits ?? []).filter((p) =>
         (p === "box" && !s.box) || (p === "forfaits" && nbForfaits === 0) || (p === "telephones" && s.telephones === 0)
-        || (p === "mcafee" && !s.mcafee) || (p === "assurance" && nbAssurances === 0));
+        // McAfee annoncé depuis l'Accueil : un McAfee box OU un McAfee Mobile (sur forfait) suffit.
+        || (p === "mcafee" && !s.mcafee && !s.mcafeeMobileId) || (p === "assurance" && nbAssurances === 0));
     const LIBELLES: Record<string, string> = { box: "Box", forfaits: "Forfait", telephones: "Téléphone", mcafee: "McAfee", assurance: "Assurance" };
 
     async function valider() {
