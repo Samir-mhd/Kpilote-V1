@@ -55,7 +55,7 @@ export default function ComparateurTelephonesPage() {
     const [coches, setCoches] = useState<number[]>([]);
     const [ouvert, setOuvert] = useState(false);
     const [forfait, setForfait] = useState(0);
-    const [assurance, setAssurance] = useState(false);
+    const [assurance, setAssurance] = useState(true); // Protection cochée d'office : le conseiller la retire si le client n'en veut pas.
     const options: Options = { forfait, assurance };
     const avecOptions = forfait > 0 || assurance;
 
