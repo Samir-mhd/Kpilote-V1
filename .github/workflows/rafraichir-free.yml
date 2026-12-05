@@ -1,10 +1,16 @@
-# Toutes les heures (≈ 6h-22h, heure de Paris) : relit le catalogue mobile.free.fr en arrière-plan
+# Toutes les heures de 9h15 à 19h15 (heure de Paris) : relit le catalogue mobile.free.fr en arrière-plan
 # (nouveaux téléphones, prix, coupons ODR) et précharge les coupons en cours dans le cache de KPILOTE.
+# Objectif : prix à jour à 9h45 (marge de 30 min pour les retards de lancement de GitHub), aucune
+# mise à jour après 20h.
+#
+# GitHub planifie en UTC et ignore le changement d'heure : on déclenche à 7h15-18h15 UTC (couvre
+# l'heure d'hiver UTC+1 et d'été UTC+2), et l'étape « Vérifier l'heure de Paris » laisse passer
+# uniquement les passages qui tombent entre 9h et 19h59 à Paris.
 name: Rafraîchir catalogue Free
 
 on:
   schedule:
-    - cron: "5 5-20 * * *"
+    - cron: "15 7-18 * * *"
   workflow_dispatch:
 
 jobs:
@@ -12,5 +18,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
+      - name: Vérifier l'heure de Paris
+        id: heure
+        run: |
+          H=$(TZ=Europe/Paris date +%-H)
+          echo "Heure de Paris : $(TZ=Europe/Paris date +%H:%M)"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "$H" -ge 9 ] && [ "$H" -lt 20 ]; }; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Hors plage 9h-20h : pas de mise à jour."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Relire Free et précharger les coupons
+        if: steps.heure.outputs.go == 'true'
         run: curl -fsS -X POST --max-time 290 https://kpilote-v1.vercel.app/api/outils/rafraichir
