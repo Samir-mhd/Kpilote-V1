@@ -416,7 +416,7 @@ function Comparaison({ tels, variantes, profil, setProfil, options, setProtectio
                         <h2 className="text-xl font-black text-white sm:text-2xl">{seul ? "Fiche téléphone" : `Comparaison de ${tels.length} modèles`}</h2>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                        <button onClick={() => { tracerOutil("telephones", "impression"); window.print(); }} aria-label="Imprimer" title="Imprimer la sélection pour le client"
+                        <button onClick={() => { tracerOutil("telephones", "impression"); imprimerFiche(); }} aria-label="Imprimer" title="Imprimer la sélection pour le client"
                             className="flex h-10 items-center gap-2 rounded-xl bg-white/15 px-3 text-sm font-black text-white hover:bg-white/25">
                             <Printer size={18} /><span className="hidden sm:inline">Imprimer</span>
                         </button>
@@ -680,6 +680,51 @@ function ImpressionSelection({ tels, variantes, profil, options, majLe, prenom }
         </div>,
         document.body,
     );
+}
+
+/**
+ * Imprime la fiche depuis un cadre invisible vierge (sans titre, adresse « about:srcdoc ») :
+ * certains navigateurs (tablettes) ajoutent toujours en bas de page l'adresse et le titre du site,
+ * même avec des marges à 0. Repli sur l'impression classique si le cadre n'est pas utilisable.
+ */
+function imprimerFiche() {
+    const fiche = document.getElementById("impression-tel");
+    if (!fiche) { window.print(); return; }
+    const cadre = document.createElement("iframe");
+    cadre.setAttribute("aria-hidden", "true");
+    cadre.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0";
+    const police = getComputedStyle(document.body).fontFamily;
+    cadre.srcdoc = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>&#8203;</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>*,::before,::after{box-sizing:border-box;border:0 solid;margin:0;padding:0} img,svg{display:block;max-width:100%} img{height:auto} table{border-collapse:collapse}
+${CSS_IMPRESSION} html,body{margin:0;background:#fff} body{font-family:Inter,${police}} @media screen{#impression-tel{display:block}}</style>
+</head><body>${fiche.outerHTML}</body></html>`;
+    let fait = false;
+    const retirer = () => setTimeout(() => cadre.remove(), 1000);
+    cadre.onload = async () => {
+        if (fait) return;
+        fait = true;
+        const doc = cadre.contentDocument, win = cadre.contentWindow;
+        if (!doc || !win) { cadre.remove(); window.print(); return; }
+        try {
+            // Images et police chargées avant d'imprimer (sinon page blanche ou police de secours).
+            await Promise.race([
+                Promise.all([
+                    ...Array.from(doc.images).map((i) => (i.complete ? Promise.resolve() : new Promise((r) => { i.onload = i.onerror = () => r(null); }))),
+                    doc.fonts?.ready ?? Promise.resolve(),
+                ]),
+                new Promise((r) => setTimeout(r, 4000)),
+            ]);
+            win.addEventListener("afterprint", retirer);
+            win.focus();
+            win.print();
+            setTimeout(() => cadre.remove(), 60000);
+        } catch {
+            cadre.remove();
+            window.print();
+        }
+    };
+    document.body.appendChild(cadre);
 }
 
 const CSS_IMPRESSION = `
