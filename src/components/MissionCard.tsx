@@ -178,6 +178,18 @@ export default function MissionCard({
 
     // La vente doit être committée avant le choix variable : le boost auto compte le volume
     // réel du mois, il a donc besoin que CETTE vente soit déjà en base au moment du comptage.
+    // Box Ultra : la question Canal+ est posée AVANT le commentaire ; la réponse est gardée ici et
+    // enregistrée juste après la box (la vente doit être en base avant les choix variable).
+    const boxEnAttenteRef = useRef<ChoixActe | null>(null);
+    const canalPreCommentaireRef = useRef(false);
+    const canalChoixRef = useRef<ChoixActe | null>(null);
+    const canalDejaPoseRef = useRef(false);
+
+    async function enregistrerChoixQuestion(choix: ChoixActe) {
+        if (canalPreCommentaireRef.current) { canalChoixRef.current = choix; return; }
+        await onChoixVariable?.(choix);
+    }
+
     async function declencherVente(choix?: ChoixActe) {
         setCelebrating(true);
         if (!sansAnimation) {
@@ -187,6 +199,11 @@ export default function MissionCard({
         let boostInfo: BoostInfo | undefined;
         await onSale(titre);
         if (choix) boostInfo = (await onChoixVariable?.(choix)) || undefined;
+        if (canalChoixRef.current) {
+            const canal = canalChoixRef.current;
+            canalChoixRef.current = null;
+            await onChoixVariable?.(canal);
+        }
         if (sansAnimation) {
             setCelebrating(false);
         } else {
@@ -198,7 +215,9 @@ export default function MissionCard({
         // Questions de rebond (assurance essentielle, Canal+, boost constructeur...) calculées
         // à partir du choix réellement fait — uniquement après un choix de modèle/acte, pas sur
         // les cartes sans choix (ex. historisation Spiderhome).
-        const questions = choix ? (questionsCrossSellPour?.(choix) ?? []) : [];
+        const canalDejaPose = canalDejaPoseRef.current;
+        canalDejaPoseRef.current = false;
+        const questions = (choix ? (questionsCrossSellPour?.(choix) ?? []) : []).filter((q) => !(canalDejaPose && q.id === "canal_plus"));
 
         // Le bandeau boost est différé après toutes les questions pour ne pas se superposer.
         if (choix && demanderCrossSell4P) {
@@ -210,6 +229,16 @@ export default function MissionCard({
     }
 
     function avancerQuestions(queue: QuestionCrossSell[]) {
+        // Question Canal+ d'une box Ultra traitée : on passe au commentaire de la box.
+        if (canalPreCommentaireRef.current && boxEnAttenteRef.current) {
+            const box = boxEnAttenteRef.current;
+            boxEnAttenteRef.current = null;
+            canalPreCommentaireRef.current = false;
+            canalDejaPoseRef.current = true;
+            setQueueQuestions([]);
+            setCommentaireBoxChoix(box);
+            return;
+        }
         if (queue.length === 0) {
             onBoostReady?.(boostEnAttenteRef.current);
             boostEnAttenteRef.current = undefined;
@@ -242,6 +271,16 @@ export default function MissionCard({
         // Box : une étape de commentaire s'intercale avant de déclencher la vente, pour que le
         // conseiller n'ait pas besoin de revenir sur "Mes box" ensuite pour le renseigner.
         if (isBox) {
+            // Box Ultra : option Canal+ demandée avant le commentaire.
+            const questionCanal = (questionsCrossSellPour?.(choix) ?? []).find((q) => q.id === "canal_plus");
+            if (questionCanal) {
+                boxEnAttenteRef.current = choix;
+                canalPreCommentaireRef.current = true;
+                canalChoixRef.current = null;
+                setQueueQuestions([]);
+                setQuestionActive(questionCanal);
+                return;
+            }
             setCommentaireBoxChoix(choix);
         } else {
             declencherVente(choix);
@@ -280,7 +319,7 @@ export default function MissionCard({
         if (questionActive.options.length === 1) {
             setEnvoiCrossSellEnCours(true);
             try {
-                await onChoixVariable?.(questionActive.options[0]);
+                await enregistrerChoixQuestion(questionActive.options[0]);
             } finally {
                 setEnvoiCrossSellEnCours(false);
             }
@@ -295,7 +334,7 @@ export default function MissionCard({
         setPickerOuvert(false);
         setEnvoiCrossSellEnCours(true);
         try {
-            await onChoixVariable?.(choix);
+            await enregistrerChoixQuestion(choix);
         } finally {
             setEnvoiCrossSellEnCours(false);
         }
