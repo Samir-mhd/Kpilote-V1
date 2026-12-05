@@ -645,11 +645,12 @@ function ImpressionSelection({ tels, variantes, profil, options, majLe, prenom }
                 </div>
             ) : (
                 <div className="ip-page ip-page-c">
-                    <div className="ip-hd-c">
-                        <p className="ip-titre-c">Votre sélection<span style={{ color: "#cd1e25" }}>.</span></p>
-                        <p className="ip-small ip-droite">{edite}</p>
+                    {/* Même en-tête que la fiche d'un téléphone seul. */}
+                    <div className="ip-hd">
+                        <div><p className="ip-sur">Votre sélection</p><p className="ip-titre">Comparatif téléphones</p></div>
+                        <p className="ip-small ip-droite">{edite}<br />Prix relevés le {prixLe}</p>
                     </div>
-                    <p className="ip-gris" style={{ margin: "6px 0 26px" }}>Prix en date du {prixLe} — Free Flex sur 24 mois, {libProfil}{options.forfait > 0 && ", forfait inclus"}{options.assurance && ", protection incluse"}</p>
+                    <p className="ip-gris" style={{ margin: "12px 0 22px", fontSize: 13 }}>Free Flex sur 24 mois, {libProfil}{options.forfait > 0 && ", forfait inclus"}{options.assurance && ", protection incluse"}</p>
                     {tels.map((t, i) => {
                         const v = variantes[i]; const f = flexDe(v, profil);
                         return (
