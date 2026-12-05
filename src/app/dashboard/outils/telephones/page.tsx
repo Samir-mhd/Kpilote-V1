@@ -650,7 +650,7 @@ function ImpressionSelection({ tels, variantes, profil, options, majLe, prenom }
                         <div><p className="ip-sur">Votre sélection</p><p className="ip-titre">Comparatif téléphones</p></div>
                         <p className="ip-small ip-droite">{edite}<br />Prix relevés le {prixLe}</p>
                     </div>
-                    <p className="ip-gris" style={{ margin: "12px 0 22px", fontSize: 13 }}>Free Flex sur 24 mois, {libProfil}{options.forfait > 0 && ", forfait inclus"}{options.assurance && ", protection incluse"}</p>
+                    <div style={{ height: 22 }} />
                     {tels.map((t, i) => {
                         const v = variantes[i]; const f = flexDe(v, profil);
                         return (
