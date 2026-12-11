@@ -10,6 +10,7 @@ const OUTILS = [
     { href: "/dashboard/outils/odr", emoji: "🧾", titre: "Coupons ODR", texte: "Les coupons de remboursement de mobile.free.fr, à imprimer en 1 clic." },
     { href: "/dashboard/outils/box", emoji: "🧮", titre: "Calculatrice box (bêta)", texte: "Ce que paie le client aujourd'hui face à l'offre Free : box, forfaits, abonnements, économie." },
     { href: "/dashboard/outils/concurrence", emoji: "🔭", titre: "Concurrence", texte: "Les offres box et mobile du moment chez Orange, Sosh, SFR, RED, Bouygues et B&You." },
+    { href: "https://tradein.recommerce.com/#/free/fr/", emoji: "♻️", titre: "Estimation reprise", texte: "Estimer la reprise du téléphone du client (Free · Recommerce). S'ouvre dans un nouvel onglet." },
     { href: "/dashboard/outils/swap-tv6", emoji: <IconeTelecommande taille={40} />, titre: "Suivi Swap TV6", texte: "Les Swap TV6 déclarés : date, conseiller, ID, et une case « vérifié »." },
     { href: "/dashboard/quiz", emoji: "🧠", titre: "Quiz", texte: "Teste tes connaissances box, mobile et gestion : 135 questions, mode Expert à débloquer." },
 ];
@@ -24,7 +25,8 @@ function Contenu() {
             <h1 className="text-3xl font-black text-slate-900">🧰 Outils</h1>
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {OUTILS.map((o) => (
-                    <Link key={o.href} href={`${o.href}${qs}`}
+                    <Link key={o.href} href={o.href.startsWith("http") ? o.href : `${o.href}${qs}`}
+                        {...(o.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                         className="group rounded-3xl bg-white p-6 ring-1 ring-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:ring-violet-300">
                         <span className="text-4xl">{o.emoji}</span>
                         <p className="mt-3 text-lg font-black text-slate-900">{o.titre}</p>
